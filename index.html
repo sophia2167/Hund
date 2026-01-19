@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<title>Hoppe-spill</title>
+<style>
+    body {
+        margin: 0;
+        background: #222;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: Arial, sans-serif;
+        color: white;
+    }
+
+    #game {
+        position: relative;
+        width: 800px;
+        height: 300px;
+        background: linear-gradient(#87ceeb, #87ceeb 70%, #3cb371 70%);
+        overflow: hidden;
+        border: 4px solid #000;
+    }
+
+    #player {
+        position: absolute;
+        width: 40px;
+        height: 40px;
+        background: red;
+        bottom: 40px;
+        left: 80px;
+        border-radius: 8px;
+    }
+
+    .obstacle {
+        position: absolute;
+        width: 30px;
+        height: 50px;
+        background: black;
+        bottom: 40px;
+        right: -40px;
+    }
+
+    #ground {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        height: 40px;
+        background: #654321;
+    }
+
+    #score {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        font-size: 20px;
+    }
+
+    #gameOver {
+        display: none;
+        position: absolute;
+        inset: 0;
+        background: rgba(0,0,0,0.7);
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        font-size: 32px;
+    }
+</style>
+</head>
+<body>
+
+<div id="game">
+    <div id="score">Score: 0</div>
+    <div id="player"></div>
+    <div id="ground"></div>
+    <div id="gameOver">
+        Game Over<br>
+        <button onclick="restart()">Start på nytt</button>
+    </div>
+</div>
+
+<script>
+    const player = document.getElementById("player");
+    const game = document.getElementById("game");
+    const scoreEl = document.getElementById("score");
+    const gameOverScreen = document.getElementById("gameOver");
+
+    let velocityY = 0;
+    let gravity = 0.6;
+    let isJumping = false;
+    let obstacles = [];
+    let score = 0;
+    let running = true;
+
+    function jump() {
+        if (!isJumping) {
+            velocityY = -12;
+            isJumping = true;
+        }
+    }
+
+    document.addEventListener("keydown", e => {
+        if (e.code === "Space") jump();
+    });
+
+    game.addEventListener("click", jump);
+
+    function createObstacle() {
+        const obs = document.createElement("div");
+        obs.classList.add("obstacle");
+        game.appendChild(obs);
+        obstacles.push(obs);
+    }
+
+    setInterval(() => {
+        if (running) createObstacle();
+    }, 1800);
+
+    function update() {
+        if (!running) return;
+
+        // Spilleren
+        velocityY += gravity;
+        let bottom = parseFloat(player.style.bottom || 40);
+        bottom -= velocityY;
+
+        if (bottom <= 40) {
+            bottom = 40;
+            isJumping = false;
+            velocityY = 0;
+        }
+        player.style.bottom = bottom + "px";
+
+        // Hindringer
+        obstacles.forEach((obs, i) => {
+            let x = obs.offsetLeft - 6;
+            obs.style.left = x + "px";
+
+            // Kollisjon
+            const p = player.getBoundingClientRect();
+            const o = obs.getBoundingClientRect();
+
+            if (
+                p.left < o.right &&
+                p.right > o.left &&
+                p.bottom > o.top &&
+                p.top < o.bottom
+            ) {
+                endGame();
+            }
+
+            // Fjern gamle
+            if (x < -50) {
+                obs.remove();
+                obstacles.splice(i, 1);
+                score++;
+                scoreEl.textContent = "Score: " + score;
+            }
+        });
+
+        requestAnimationFrame(update);
+    }
+
+    function endGame() {
+        running = false;
+        gameOverScreen.style.display = "flex";
+    }
+
+    function restart() {
+        obstacles.forEach(o => o.remove());
+        obstacles = [];
+        score = 0;
+        scoreEl.textContent = "Score: 0";
+        running = true;
+        gameOverScreen.style.display = "none";
+        update();
+    }
+
+    update();
+</script>
+
+</body>
+</html>
